@@ -1,0 +1,33 @@
+[project]
+name = "proshunya"
+version = "0.1.0"
+description = "Paper-trading platform: OTOCO rules, price history and backtests"
+requires-python = ">=3.13"
+dependencies = [
+    "alembic>=1.20",
+    "argon2-cffi>=25.1",
+    "fastapi>=0.168",
+    "httpx>=0.29",
+    "psycopg[binary]>=3.3",
+    "pydantic-settings>=2.16",
+    "sqlalchemy>=2.1",
+    "tzdata>=2026.6",
+    "uvicorn>=0.58",
+]
+
+[dependency-groups]
+dev = ["pytest>=9.2", "ruff>=0.17"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]

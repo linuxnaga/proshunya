@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fbfaf7, #14171a);
+  --panel: light-dark(#ffffff, #1c2024);
+  --ink: light-dark(#1d2327, #e9ebec);
+  --muted: light-dark(#5b646b, #a2abb2);
+  --line: light-dark(#dcdcd5, #333a40);
+  --accent: light-dark(#0b5c5a, #6cc7c2);
+  --on-accent: light-dark(#ffffff, #0c1f1f);
+  --gain: light-dark(#1b6b3a, #77cf97);
+  --loss: light-dark(#a8321f, #f2978a);
+  font: 16px/1.5 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); }
+main { max-width: 68rem; margin: 0 auto; padding: 2rem 1.25rem; }
+h1 { font-size: 1.6rem; margin: 0 0 0.25rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.75rem; }
+.lead { max-width: 65ch; color: var(--muted); margin: 0 0 1.5rem; }
+header {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem;
+  padding: 0.75rem 1.25rem; background: var(--panel); border-bottom: 1px solid var(--line);
+}
+nav { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; flex: 1; }
+nav a { color: var(--muted); text-decoration: none; padding: 0.35rem 0; border-bottom: 2px solid transparent; }
+nav a:hover { color: var(--ink); }
+nav a[aria-current] { color: var(--ink); border-color: var(--accent); }
+footer { max-width: 68rem; margin: 0 auto; padding: 1rem 1.25rem 2rem; color: var(--muted); font-size: 0.875rem; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button {
+  font: inherit; min-height: 2.5rem; padding: 0.4rem 1rem; border-radius: 6px; cursor: pointer;
+  border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
+}
+button.secondary { background: transparent; color: var(--accent); }
+button.quiet { background: none; border-color: transparent; color: var(--accent); padding: 0.25rem 0.5rem; min-height: 2rem; }
+button:disabled { opacity: 0.55; cursor: default; }
+input:not([type="checkbox"], [type="file"]) {
+  font: inherit; width: 100%; min-height: 2.5rem; padding: 0.4rem 0.6rem;
+  color: inherit; background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
+}
+.field { display: grid; gap: 0.25rem; align-content: start; }
+.field small, .file span { color: var(--muted); font-size: 0.875rem; }
+.file { display: grid; gap: 0.35rem; max-width: 100%; }
+.file input { font: inherit; font-size: 0.875rem; max-width: 100%; }
+.row { display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end; margin-bottom: 1rem; }
+fieldset {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1rem 1.5rem;
+  border: 0; border-top: 1px solid var(--line); margin: 0 0 1.5rem; padding: 1rem 0 0;
+}
+legend { font-weight: 600; padding: 0 0.75rem 0 0; }
+.notice { padding: 0.6rem 0.9rem; border-left: 3px solid; background: var(--panel); margin: 0 0 1rem; }
+.notice.good { border-color: var(--gain); }
+.notice.bad { border-color: var(--loss); }
+.notice-empty { margin: 0; }
+.empty { color: var(--muted); padding: 2rem 0; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: 1rem; margin: 0 0 1rem; padding: 1rem 0; border-block: 1px solid var(--line); }
+.figures dt { color: var(--muted); font-size: 0.875rem; }
+.figures dd { margin: 0; font-size: 1.35rem; font-variant-numeric: tabular-nums; }
+.gain { color: var(--gain); }
+.loss { color: var(--loss); }
+.check { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.75rem; }
+.scroll { overflow: auto; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.tall { max-height: 30rem; }
+table { border-collapse: collapse; width: 100%; font-size: 0.925rem; }
+th, td { text-align: left; padding: 0.5rem 0.75rem; white-space: nowrap; border-bottom: 1px solid var(--line); }
+th { position: sticky; top: 0; background: var(--panel); color: var(--muted); font-weight: 500; }
+tbody tr:last-child td { border-bottom: 0; }
+td.wrap { white-space: normal; min-width: 12rem; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.actions { text-align: right; }
+.signin { max-width: 24rem; padding-top: 12vh; }
+.signin form { display: grid; gap: 1rem; margin-top: 1.5rem; }
