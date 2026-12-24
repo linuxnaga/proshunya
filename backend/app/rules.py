@@ -24,7 +24,8 @@ class Rules(BaseModel):
     breakeven_after_minutes: int = Field(5, ge=1, le=120)
     # Safety exits that the example site does not mention.
     max_loss: Money = Field(Decimal("0.50"), gt=0)
-    max_hold_minutes: int = Field(30, ge=2, le=240)
+    # At most three hours, so every trade ends before a half-day close at 13:00.
+    max_hold_minutes: int = Field(30, ge=2, le=180)
     # Portfolio limits.
     max_position_pct: Money = Field(Decimal("10"), gt=0, le=100)
     max_daily_loss_pct: Money = Field(Decimal("2"), gt=0, le=100)

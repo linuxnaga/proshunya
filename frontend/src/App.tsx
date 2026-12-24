@@ -2,18 +2,25 @@ import { useCallback, useEffect, useState } from "react";
 import { type Status, call } from "./api";
 import { Backtests } from "./Backtests";
 import { Lists } from "./Lists";
+import { Paper } from "./Paper";
 import { Prices } from "./Prices";
 import { RulesPage } from "./RulesPage";
 import { SignIn } from "./SignIn";
 import { Message, useAction } from "./ui";
 
 export type Dates = { start: string; end: string };
-const PAGES = { backtests: "Backtests", lists: "Pre-market lists", prices: "Prices", rules: "Rules" };
+const PAGES = {
+  paper: "Paper trading",
+  lists: "Pre-market lists",
+  backtests: "Backtests",
+  prices: "Prices",
+  rules: "Rules",
+};
 type Page = keyof typeof PAGES;
 
 function pageFromAddress(): Page {
   const name = location.hash.slice(1);
-  return name in PAGES ? (name as Page) : "backtests";
+  return name in PAGES ? (name as Page) : "paper";
 }
 
 export function App() {
@@ -65,6 +72,7 @@ export function App() {
       </header>
       <main>
         {page === "backtests" && <Backtests dates={dates} setDates={setDates} />}
+        {page === "paper" && <Paper />}
         {page === "lists" && <Lists />}
         {page === "prices" && <Prices dates={dates} setDates={setDates} />}
         {page === "rules" && <RulesPage />}

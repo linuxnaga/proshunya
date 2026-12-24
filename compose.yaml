@@ -15,10 +15,11 @@ services:
 
   app:
     build: .
+    image: proshunya-app
     depends_on:
       db:
         condition: service_healthy
-    environment:
+    environment: &settings
       PGPASSWORD: ${POSTGRES_PASSWORD}
       DATABASE_URL: postgresql+psycopg://proshunya@db:5432/proshunya
       ALPACA_KEY_ID: ${ALPACA_KEY_ID:-}
@@ -28,6 +29,25 @@ services:
     ports:
       # Only this computer can reach the app. The first visitor creates the account.
       - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request as r; r.urlopen("http://localhost:8000/api/health", timeout=3)
+      interval: 5s
+      retries: 12
+    restart: unless-stopped
+
+  # Places and follows the paper orders. It must keep running while a trade is open.
+  trader:
+    image: proshunya-app
+    pull_policy: never
+    command: ["python", "-m", "app.trader"]
+    depends_on:
+      app:
+        condition: service_healthy
+    environment: *settings
     restart: unless-stopped
 
 volumes:

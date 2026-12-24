@@ -32,6 +32,7 @@ button {
   border: 1px solid var(--accent); background: var(--accent); color: var(--on-accent);
 }
 button.secondary { background: transparent; color: var(--accent); }
+button.danger { background: var(--loss); border-color: var(--loss); color: light-dark(#ffffff, #2a0f0a); }
 button.quiet { background: none; border-color: transparent; color: var(--accent); padding: 0.25rem 0.5rem; min-height: 2rem; }
 button:disabled { opacity: 0.55; cursor: default; }
 input:not([type="checkbox"], [type="file"]) {
@@ -70,3 +71,7 @@ td.wrap { white-space: normal; min-width: 12rem; }
 .actions { text-align: right; }
 .signin { max-width: 24rem; padding-top: 12vh; }
 .signin form { display: grid; gap: 1rem; margin-top: 1.5rem; }
+.state { font-size: 1.15rem; font-weight: 600; margin: 0 0 1rem; }
+.journal { list-style: none; padding: 0; margin: 0; }
+.journal li { padding: 0.4rem 0; border-bottom: 1px solid var(--line); }
+.journal time { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 0.75rem; }

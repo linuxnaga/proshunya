@@ -5,7 +5,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 
-from . import api, auth
+from . import api, auth, paper_api
 from .config import settings
 from .db import engine
 from .prices import PriceError
@@ -13,6 +13,7 @@ from .prices import PriceError
 app = FastAPI(title="ProShunya", docs_url=None, redoc_url=None, openapi_url=None)
 app.include_router(auth.router)
 app.include_router(api.router)
+app.include_router(paper_api.router)
 
 
 @app.exception_handler(PriceError)

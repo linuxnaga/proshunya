@@ -8,10 +8,11 @@ It does no input or output, so the same bars and rules always give the same resu
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
-from decimal import ROUND_DOWN, Decimal
+from decimal import Decimal
 from typing import Literal
 
 from .market_time import market_open
+from .risk import plan_order
 from .rules import Rules
 
 ZERO = Decimal(0)
@@ -104,50 +105,32 @@ def run_day(
             continue
 
         first = day_bars[0]
-        trigger = first.open + rules.trigger_offset
-        entry = trigger + rules.slippage
-        loss_per_share = rules.max_loss + rules.slippage
-        if entry <= loss_per_share:
-            outcomes.append(
-                Outcome(day, symbol, "rejected", "Price is too low for the maximum loss")
-            )
+        plan = plan_order(first.open, equity, cash_left, risk_left, rules)
+        if isinstance(plan, str):
+            outcomes.append(Outcome(day, symbol, "rejected", plan))
             continue
+        cash_left -= plan.cash
+        risk_left -= plan.risk
 
-        wanted = equity * rules.max_position_pct / 100 / entry
-        shares = int(wanted.to_integral_value(ROUND_DOWN))
-        if shares < 1:
-            outcomes.append(
-                Outcome(day, symbol, "rejected", "One share is above the position limit")
-            )
-            continue
-        if shares * entry > cash_left:
-            outcomes.append(Outcome(day, symbol, "rejected", "Not enough cash left today"))
-            continue
-        if shares * loss_per_share > risk_left:
-            outcomes.append(Outcome(day, symbol, "rejected", "Would pass the daily loss limit"))
-            continue
-        cash_left -= shares * entry
-        risk_left -= shares * loss_per_share
-
-        if first.high < trigger:
+        if first.high < plan.trigger:
             outcomes.append(
                 Outcome(day, symbol, "not_triggered", "Cancelled after the first minute")
             )
             continue
 
-        exit_ = find_exit(day_bars, entry, rules)
+        exit_ = find_exit(day_bars, plan.entry, rules)
         outcomes.append(
             Outcome(
                 day=day,
                 symbol=symbol,
                 status="traded",
                 detail=exit_.reason,
-                shares=shares,
-                entry_price=entry,
+                shares=plan.shares,
+                entry_price=plan.entry,
                 exit_price=exit_.price,
                 exit_at=exit_.ts,
                 minutes_held=int((exit_.ts - opened).total_seconds() // 60),
-                profit=(exit_.price - entry) * shares,
+                profit=(exit_.price - plan.entry) * plan.shares,
             )
         )
     return outcomes

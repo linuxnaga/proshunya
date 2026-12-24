@@ -38,6 +38,26 @@ export type Outcome = {
 };
 export type RunDetail = Run & { rules: Rules; outcomes: Outcome[] };
 
+export type PaperStatus = {
+  alpaca_ready: boolean;
+  enabled: boolean;
+  running: boolean;
+  problem: string | null;
+  trades: {
+    day: string;
+    symbol: string;
+    status: "pending" | "holding" | "closed" | "not_triggered" | "rejected";
+    detail: string;
+    planned_shares: string;
+    shares: string;
+    trigger_price: string | null;
+    entry_price: string | null;
+    exit_price: string | null;
+    profit: string | null;
+  }[];
+  events: { id: number; at: string; symbol: string | null; text: string }[];
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,

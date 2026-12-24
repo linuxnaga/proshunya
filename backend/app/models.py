@@ -1,7 +1,7 @@
 from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, func
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Numeric, String, Text, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -63,3 +63,58 @@ class BacktestRun(Base):
     rules: Mapped[dict] = mapped_column(JSONB)
     summary: Mapped[dict] = mapped_column(JSONB)
     outcomes: Mapped[list] = mapped_column(JSONB)
+
+
+class PaperState(Base):
+    """One row: whether paper trading is on, and signs of life from the trader process."""
+
+    __tablename__ = "paper_state"
+    __table_args__ = (CheckConstraint("id = 1", name="only_one_state"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True, autoincrement=False, default=1)
+    enabled: Mapped[bool] = mapped_column(default=False)
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    problem: Mapped[str | None] = mapped_column(Text)
+
+
+class PaperDay(Base):
+    """The account and rules as they were at the start of a trading day."""
+
+    __tablename__ = "paper_day"
+
+    day: Mapped[date] = mapped_column(Date, primary_key=True)
+    equity: Mapped[Decimal] = mapped_column(Price)
+    cash: Mapped[Decimal] = mapped_column(Price)
+    rules: Mapped[dict] = mapped_column(JSONB)
+
+
+class PaperTrade(Base):
+    __tablename__ = "paper_trade"
+
+    day: Mapped[date] = mapped_column(ForeignKey("paper_day.day"), primary_key=True)
+    symbol: Mapped[str] = mapped_column(String(12), primary_key=True)
+    # pending, holding, closed, not_triggered, rejected
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    detail: Mapped[str] = mapped_column(Text, default="")
+    planned_shares: Mapped[int] = mapped_column(default=0)
+    trigger_price: Mapped[Decimal | None] = mapped_column(Price)
+    limit_price: Mapped[Decimal | None] = mapped_column(Price)
+    # The price had already passed the trigger when the order was made.
+    already_triggered: Mapped[bool] = mapped_column(default=False)
+    shares: Mapped[int] = mapped_column(default=0)
+    entry_price: Mapped[Decimal | None] = mapped_column(Price)
+    entered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    exit_price: Mapped[Decimal | None] = mapped_column(Price)
+    exited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    profit: Mapped[Decimal | None] = mapped_column(Price)
+    sell_now: Mapped[bool] = mapped_column(default=False)
+    sell_attempts: Mapped[int] = mapped_column(default=0)
+
+
+class PaperEvent(Base):
+    __tablename__ = "paper_event"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    symbol: Mapped[str | None] = mapped_column(String(12))
+    text: Mapped[str] = mapped_column(Text)

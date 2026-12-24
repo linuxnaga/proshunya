@@ -1,7 +1,8 @@
 # ProShunya
 
-A paper-trading platform for testing OTOCO orders on US stocks. This version replays the
-rules on past prices. It does not send orders and has no way to trade real money.
+A paper-trading platform for testing OTOCO orders on US stocks. It replays the rules on past
+prices and can run them on an Alpaca paper account. It has no way to trade real money: the
+paper address is fixed in the code.
 
 ## Start the app
 
@@ -28,6 +29,21 @@ keys in `.env` and restart. Then:
 3. **Backtests:** choose the dates and run.
 
 This repository is public. Keep keys in `.env`, which git ignores.
+
+## Trade on paper
+
+With the keys in place, enter the day's list before 09:30 New York time and choose **Start** on
+the **Paper trading** page. Keep the computer and Docker running until the day's trades are closed.
+
+- **Stop** cancels waiting buy orders and blocks new ones. Shares already bought keep their sell
+  orders.
+- **Stop and sell everything** also sells open positions at the market price.
+- The profit target and maximum loss are held by Alpaca, so they still work if this app stops.
+  The break-even and longest-hold exits need the app.
+- Use a paper account only for this app. Symbols it already holds are skipped.
+
+Live results will differ from backtests. A paper order pays at most the trigger price plus the
+estimated cost, so it can miss a fast rise that a backtest counts as bought.
 
 ## The rules
 
@@ -60,6 +76,7 @@ uv sync
 uv run pytest
 uv run alembic upgrade head
 uv run uvicorn app.main:app --reload
+uv run python -m app.trader    # only for paper trading, in its own terminal
 
 cd frontend        # in a second terminal
 npm ci
@@ -68,5 +85,4 @@ npm run dev
 
 ## Next
 
-Paper orders through Alpaca with a stop button, then AI ranking of the pre-market list, then a
-side-by-side paper trial.
+AI ranking of the pre-market list, then a side-by-side paper trial.
