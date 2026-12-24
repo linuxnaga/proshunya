@@ -398,6 +398,7 @@ def test_paper_page_needs_keys_and_a_sign_in(client, owner):
     status = owner.get("/api/paper").json()
     assert (status["enabled"], status["running"]) == (False, False)
     client.cookies.clear()
+    assert client.get("/api/paper/rankings").status_code == 401
     for path in ("start", "stop", "sell-all"):
         assert client.post(f"/api/paper/{path}").status_code == 401
 

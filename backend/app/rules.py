@@ -29,6 +29,8 @@ class Rules(BaseModel):
     # Portfolio limits.
     max_position_pct: Money = Field(Decimal("10"), gt=0, le=100)
     max_daily_loss_pct: Money = Field(Decimal("2"), gt=0, le=100)
+    # How many of the best-scored symbols count as the AI's picks. Orders do not depend on it.
+    ai_picks: int = Field(3, ge=1, le=20)
     # Estimated cost, per share, of every fill that is not a limit order.
     slippage: Money = Field(Decimal("0.02"), ge=0)
 

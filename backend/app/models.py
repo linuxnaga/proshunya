@@ -118,3 +118,23 @@ class PaperEvent(Base):
     at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     symbol: Mapped[str | None] = mapped_column(String(12))
     text: Mapped[str] = mapped_column(Text)
+
+
+class AiRanking(Base):
+    """One attempt to score a day's list, with what Claude was told and what it answered."""
+
+    __tablename__ = "ai_ranking"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # ok, invalid, failed
+    status: Mapped[str] = mapped_column(String(8))
+    problem: Mapped[str | None] = mapped_column(Text)
+    model: Mapped[str | None] = mapped_column(String(80))
+    symbols: Mapped[list] = mapped_column(JSONB)
+    facts: Mapped[dict] = mapped_column(JSONB)
+    answer: Mapped[dict | None] = mapped_column(JSONB)
+    scores: Mapped[list] = mapped_column(JSONB)
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]

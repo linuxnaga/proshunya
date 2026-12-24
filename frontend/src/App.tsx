@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { type Status, call } from "./api";
+import { Ranking } from "./Ranking";
 import { Backtests } from "./Backtests";
 import { Lists } from "./Lists";
 import { Paper } from "./Paper";
@@ -12,6 +13,7 @@ export type Dates = { start: string; end: string };
 const PAGES = {
   paper: "Paper trading",
   lists: "Pre-market lists",
+  ranking: "AI ranking",
   backtests: "Backtests",
   prices: "Prices",
   rules: "Rules",
@@ -71,6 +73,7 @@ export function App() {
         </button>
       </header>
       <main>
+        {page === "ranking" && <Ranking />}
         {page === "backtests" && <Backtests dates={dates} setDates={setDates} />}
         {page === "paper" && <Paper />}
         {page === "lists" && <Lists />}

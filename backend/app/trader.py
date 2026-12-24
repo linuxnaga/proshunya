@@ -6,6 +6,7 @@ place the same order twice.
 """
 
 import logging
+import threading
 import time
 from datetime import UTC, date, datetime, timedelta
 from decimal import ROUND_DOWN, ROUND_UP, Decimal
@@ -20,6 +21,7 @@ from .db import SessionLocal, engine
 from .market_time import NEW_YORK, market_open
 from .models import Owner, PaperDay, PaperEvent, PaperState, PaperTrade, WatchlistItem
 from .prices import SAMPLE_SYMBOLS
+from .ranking import ask_claude, gather_facts, rank, symbols_to_rank
 from .risk import plan_order, to_tick
 from .rules import Rules
 
@@ -306,6 +308,25 @@ def ensure_state(db: Session) -> PaperState:
     return state
 
 
+def rank_in_background(symbols: list[str]) -> threading.Thread:
+    """Claude can take a minute to answer, and open trades must not wait for that."""
+
+    def work() -> None:
+        with SessionLocal() as db, httpx.Client(timeout=15) as client:
+            alpaca = AlpacaPaper(client)
+            rank(
+                db,
+                symbols,
+                lambda: datetime.now(UTC),
+                lambda names, now: gather_facts(alpaca, names, now),
+                ask_claude,
+            )
+
+    thread = threading.Thread(target=work, name="ranking", daemon=True)
+    thread.start()
+    return thread
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(message)s")
     logging.getLogger("httpx").setLevel(logging.WARNING)
@@ -314,6 +335,7 @@ def main() -> None:
         if not guard.scalar(text("select pg_try_advisory_lock(:id)"), {"id": LOCK_ID}):
             raise SystemExit("Another trader is already running")
         broker = AlpacaPaper(client)
+        ranking: threading.Thread | None = None
         while True:
             # Losing this connection also loses the lock, so the process must end then.
             guard.execute(text("select 1"))
@@ -332,6 +354,10 @@ def main() -> None:
                         log.exception("Pass failed")
                     db.rollback()
                 report(db, now, problem)
+                idle = ranking is None or not ranking.is_alive()
+                if settings.alpaca_ready and settings.claude_ready and idle:
+                    if symbols := symbols_to_rank(db, now):
+                        ranking = rank_in_background(symbols)
             time.sleep(SECONDS_BETWEEN_PASSES)
 
 

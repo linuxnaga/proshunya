@@ -28,6 +28,7 @@ const GROUPS: { title: string; fields: [key: string, label: string, hint: string
       ["starting_cash", "Starting cash ($)", "Simulated money"],
       ["max_position_pct", "Largest position (% of portfolio)", ""],
       ["max_daily_loss_pct", "Daily loss limit (% of portfolio)", "Adds up the planned loss of every order"],
+      ["ai_picks", "AI picks per day", "Only used to compare results"],
       ["slippage", "Estimated cost per share ($)", "Applied to each fill that is not a limit order"],
     ],
   },
@@ -62,7 +63,7 @@ export function RulesPage() {
                 <Field key={key} label={label} hint={hint}>
                   <input
                     type="number"
-                    step={key.endsWith("minutes") ? 1 : "any"}
+                    step={key.endsWith("minutes") || key === "ai_picks" ? 1 : "any"}
                     min={0}
                     required
                     value={rules[key]}

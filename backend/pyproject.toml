@@ -5,6 +5,7 @@ description = "Paper-trading platform: OTOCO rules, price history and backtests"
 requires-python = ">=3.13"
 dependencies = [
     "alembic>=1.20",
+    "anthropic>=2.25",
     "argon2-cffi>=25.1",
     "fastapi>=0.168",
     "httpx>=0.29",

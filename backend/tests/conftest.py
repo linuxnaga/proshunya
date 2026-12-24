@@ -11,6 +11,7 @@ assert TEST_URL.endswith("_test"), "TEST_DATABASE_URL must name a database endin
 os.environ["DATABASE_URL"] = TEST_URL
 os.environ["ALPACA_KEY_ID"] = ""
 os.environ["ALPACA_SECRET_KEY"] = ""
+os.environ["ANTHROPIC_API_KEY"] = ""
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402

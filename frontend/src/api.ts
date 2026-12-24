@@ -58,6 +58,26 @@ export type PaperStatus = {
   events: { id: number; at: string; symbol: string | null; text: string }[];
 };
 
+type Group = {
+  trades: number;
+  winners: number;
+  net_profit: string;
+  average_return_pct: string | null;
+};
+export type RankingStatus = {
+  claude_ready: boolean;
+  comparison: { days: number; picked: Group; others: Group; all: Group };
+  rankings: {
+    id: number;
+    day: string;
+    created_at: string;
+    status: "ok" | "invalid" | "failed";
+    problem: string | null;
+    model: string | null;
+    scores: { symbol: string; score: number; reason: string; picked: boolean }[];
+  }[];
+};
+
 export class ApiError extends Error {
   constructor(
     message: string,

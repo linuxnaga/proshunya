@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from .auth import current_owner
 from .config import settings
 from .db import get_db
-from .models import PaperEvent, PaperState, PaperTrade
+from .models import AiRanking, PaperEvent, PaperState, PaperTrade
+from .ranking import compare
 from .trader import ensure_state, note
 
 router = APIRouter(prefix="/api/paper", dependencies=[Depends(current_owner)])
@@ -39,6 +40,28 @@ def status(db: Session = Depends(get_db)) -> dict:
             for t in trades
         ],
         "events": [{"id": e.id, "at": e.at, "symbol": e.symbol, "text": e.text} for e in events],
+    }
+
+
+@router.get("/rankings")
+def rankings(db: Session = Depends(get_db)) -> dict:
+    rows = db.scalars(select(AiRanking).order_by(AiRanking.id.desc())).all()
+    trades = db.scalars(select(PaperTrade).where(PaperTrade.status == "closed")).all()
+    return {
+        "claude_ready": settings.claude_ready,
+        "comparison": compare(rows, trades),
+        "rankings": [
+            {
+                "id": r.id,
+                "day": r.day,
+                "created_at": r.created_at,
+                "status": r.status,
+                "problem": r.problem,
+                "model": r.model,
+                "scores": r.scores,
+            }
+            for r in rows[:30]
+        ],
     }
 
 

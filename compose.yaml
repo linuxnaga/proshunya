@@ -25,6 +25,8 @@ services:
       ALPACA_KEY_ID: ${ALPACA_KEY_ID:-}
       ALPACA_SECRET_KEY: ${ALPACA_SECRET_KEY:-}
       ALPACA_FEED: ${ALPACA_FEED:-iex}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-opus-5-6}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
     ports:
       # Only this computer can reach the app. The first visitor creates the account.

@@ -45,6 +45,19 @@ the **Paper trading** page. Keep the computer and Docker running until the day's
 Live results will differ from backtests. A paper order pays at most the trigger price plus the
 estimated cost, so it can miss a fast rise that a backtest counts as bought.
 
+## Rank the list with AI
+
+This step is optional. Put a [Claude API key](https://platform.claude.com/) in `.env` as
+`ANTHROPIC_API_KEY` and restart. Usage is billed to that key, with at most three requests a day.
+
+On days when paper trading is on, Claude scores the list between 09:15 and 09:26 New York time.
+It is sent the symbols, your trading rules, recent prices and news headlines. The list needs at
+least two symbols.
+
+The scores do not change any order. Every symbol is traded by the same rules, and the
+**AI ranking** page compares the AI's picks with the rest. An answer that is late, incomplete or
+does not score every symbol once is recorded and not used.
+
 ## The rules
 
 | Step | Rule | Default |
@@ -56,6 +69,7 @@ estimated cost, so it can miss a fast rise that a backtest counts as bought.
 | Longest hold | Sell at any price | 30 minutes |
 | Position size | Largest share of the portfolio in one symbol | 10% |
 | Daily loss | Planned losses of the day's orders added together | 2% |
+| AI picks | How many of the best-scored symbols are compared with the rest | 3 |
 | Cost | Taken from each fill that is not a limit order | $0.02 per share |
 
 The one-minute window and the $0.51 target come from the example site. The other defaults are
@@ -85,4 +99,4 @@ npm run dev
 
 ## Next
 
-AI ranking of the pre-market list, then a side-by-side paper trial.
+A paper trial of at least eight weeks, comparing the AI's picks with the rest of the list.
