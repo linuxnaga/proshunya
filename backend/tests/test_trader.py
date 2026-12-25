@@ -11,6 +11,7 @@ from app.broker import (
     Account,
     AlpacaPaper,
     BrokerError,
+    MarketClock,
     OpeningTrades,
     Order,
     OrderRefused,
@@ -43,6 +44,9 @@ class FakeBroker:
     def account(self):
         self.check()
         return Account(D("100000"), D("100000"), self.blocked)
+
+    def market_clock(self):
+        return MarketClock(self.now, True)
 
     def check(self):
         if self.down:

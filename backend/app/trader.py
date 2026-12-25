@@ -15,7 +15,7 @@ import httpx
 from sqlalchemy import select, text, update
 from sqlalchemy.orm import Session
 
-from .broker import AlpacaPaper, Broker, BrokerError, Order, OrderRefused
+from .broker import AlpacaPaper, Broker, BrokerError, OpeningTrades, Order, OrderRefused
 from .config import settings
 from .db import SessionLocal, engine
 from .market_time import NEW_YORK, market_open
@@ -27,6 +27,7 @@ from .rules import Rules
 
 SECONDS_BETWEEN_PASSES = 2
 TRIGGER_WINDOW = timedelta(minutes=1)
+LARGEST_CLOCK_ERROR = timedelta(seconds=5)
 LOCK_ID = 5102520
 log = logging.getLogger("trader")
 
@@ -41,13 +42,19 @@ def order_id(trade: PaperTrade, step: str) -> str:
 
 
 def run_pass(db: Session, broker: Broker, now: datetime) -> None:
-    """One look at everything. Raises BrokerError if nothing could be checked."""
+    """One look at everything. Raises BrokerError at the end if something went wrong."""
     today = now.astimezone(NEW_YORK).date()
     opened = market_open(today)
+    problems: list[str] = []
     state = db.get_one(PaperState, 1)
     db.refresh(state)
     if state.enabled and opened <= now < opened + TRIGGER_WINDOW:
-        open_trades(db, broker, now, today)
+        try:
+            open_trades(db, broker, now, today)
+        except BrokerError as e:
+            # Trouble with new orders must not keep the open ones from being followed.
+            problems.append(str(e))
+            db.rollback()
 
     active = db.scalars(
         select(PaperTrade)
@@ -55,11 +62,9 @@ def run_pass(db: Session, broker: Broker, now: datetime) -> None:
         .order_by(PaperTrade.day, PaperTrade.symbol)
         .execution_options(populate_existing=True)
     ).all()
-    if not active:
-        return
-    orders = broker.orders(market_open(active[0].day))
-    problems = []
+    orders = broker.orders(market_open(active[0].day)) if active else {}
     for trade in active:
+        symbol = trade.symbol
         try:
             if trade.status == "pending":
                 follow_entry(db, broker, now, trade, orders, state.enabled)
@@ -67,7 +72,11 @@ def run_pass(db: Session, broker: Broker, now: datetime) -> None:
                 follow_exit(db, broker, now, trade, orders)
         except BrokerError as e:
             # One symbol's trouble must not keep the others from being closed.
-            problems.append(f"{trade.symbol}: {e}")
+            problems.append(f"{symbol}: {e}")
+        except Exception:
+            problems.append(f"{symbol}: unexpected error. See the trader's log")
+            log.exception("%s failed", symbol)
+            db.rollback()
         db.commit()
     if problems:
         raise BrokerError("; ".join(problems))
@@ -85,11 +94,16 @@ def open_trades(db: Session, broker: Broker, now: datetime, today: date) -> None
     if not waiting:
         return
 
-    account = broker.account()
-    if account.blocked:
-        raise BrokerError("Alpaca has blocked trading on this account")
     start = db.get(PaperDay, today)
     if start is None:
+        clock = broker.market_clock()
+        if abs(clock.now - now) > LARGEST_CLOCK_ERROR:
+            raise BrokerError("This computer's clock is wrong, so no orders were placed")
+        if not clock.is_open:
+            return
+        account = broker.account()
+        if account.blocked:
+            raise BrokerError("Alpaca has blocked trading on this account")
         rules = Rules.model_validate(db.get_one(Owner, 1).rules)
         start = PaperDay(
             day=today,
@@ -106,7 +120,9 @@ def open_trades(db: Session, broker: Broker, now: datetime, today: date) -> None
     risk_left = start.equity * rules.max_daily_loss_pct / 100 - sum(
         t.planned_shares * (rules.max_loss + rules.slippage) for t in reserved
     )
-    trades = broker.opening_trades(waiting, market_open(today), now)
+    trades = first_trades(db, broker, now, today, waiting)
+    if not trades:
+        return
     held = broker.held_symbols()
     for symbol in waiting:
         seen = trades.get(symbol)
@@ -144,6 +160,25 @@ def open_trades(db: Session, broker: Broker, now: datetime, today: date) -> None
         # Saved before sending, so an order can never exist without a record of it.
         db.commit()
         send_buy(db, broker, now, trade)
+
+
+def first_trades(
+    db: Session, broker: Broker, now: datetime, today: date, symbols: list[str]
+) -> dict[str, OpeningTrades]:
+    """Alpaca refuses the whole request over one unknown symbol, so each is then tried alone."""
+    opened = market_open(today)
+    try:
+        return broker.opening_trades(symbols, opened, now)
+    except OrderRefused:
+        found = {}
+        for symbol in symbols:
+            try:
+                found |= broker.opening_trades([symbol], opened, now)
+            except OrderRefused as e:
+                db.add(PaperTrade(day=today, symbol=symbol, status="rejected", detail=str(e)))
+                note(db, now, symbol, f"Rejected: {e}")
+                db.commit()
+        return found
 
 
 def send_buy(db: Session, broker: Broker, now: datetime, trade: PaperTrade) -> None:
@@ -285,9 +320,12 @@ def record_sale(db: Session, now: datetime, trade: PaperTrade, exits: dict[str, 
     reason, at, _, _ = max(fills, key=lambda f: f[1] or now)
     if reason == "Sold at market":
         reason = "Sold by you" if trade.sell_now else "Longest hold or failed sell order"
+    if sold > trade.shares:
+        extra = sold - trade.shares
+        note(db, now, trade.symbol, f"Sold {extra} shares too many. Check the Alpaca account")
     trade.exit_price = proceeds / sold
     trade.exited_at = at or now
-    trade.profit = proceeds - trade.shares * trade.entry_price
+    trade.profit = (trade.exit_price - trade.entry_price) * trade.shares
     trade.status = "closed"
     trade.detail = reason
     note(db, now, trade.symbol, f"{reason}: sold {sold} shares, result ${trade.profit:.2f}")

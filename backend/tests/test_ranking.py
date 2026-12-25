@@ -87,7 +87,7 @@ def test_invalid_answers_are_recorded_and_not_used(db, bad):
     row = run(db, lambda s, q: Reply(bad, "m", 1, 1))
     assert (row.status, row.scores) == ("invalid", [])
     assert row.answer == bad.model_dump()
-    assert symbols_to_rank(db, NOW) == SYMBOLS
+    assert symbols_to_rank(db, NOW + timedelta(minutes=2)) == SYMBOLS
 
 
 def test_answer_after_the_open_is_not_used(db):
@@ -102,10 +102,13 @@ def test_faults_stop_after_three_attempts(db):
 
         return ask
 
-    for error in (AskFailed("down"), BrokerError("down"), RuntimeError("bug")):
-        assert symbols_to_rank(db, NOW) == SYMBOLS
-        assert run(db, fail(error)).status == "failed"
-    assert symbols_to_rank(db, NOW) == []
+    for i, error in enumerate((AskFailed("down"), BrokerError("down"), RuntimeError("bug"))):
+        now = NOW + timedelta(minutes=2 * (i - 1))
+        assert symbols_to_rank(db, now) == SYMBOLS
+        assert run(db, fail(error), times=(now, now)).status == "failed"
+        # A short break in the connection must not use up every attempt.
+        assert symbols_to_rank(db, now + timedelta(seconds=100)) == []
+    assert symbols_to_rank(db, NOW + timedelta(minutes=5)) == []
     assert len(db.scalars(select(AiRanking)).all()) == 3
 
 
@@ -177,6 +180,9 @@ def test_facts_stop_at_the_present_moment():
     seen = []
 
     def handler(request):
+        if request.url.path == "/v2/clock":
+            stamp = {"timestamp": NOW.isoformat(), "is_open": False, "next_open": OPEN.isoformat()}
+            return httpx.Response(200, json=stamp)
         seen.append(request.url)
         if request.url.path.endswith("/news"):
             item = {"created_at": "t", "headline": "H" * 999, "summary": "", "symbols": ["AAA"]}
@@ -199,6 +205,14 @@ def test_facts_stop_at_the_present_moment():
     assert [u.path for u in seen][-1] == "/v1beta1/news"
     assert seen[0].params["end"] == "2026-03-01T23:59:59-05:00"
     assert seen[1].params["end"] == seen[2].params["end"] == NOW.isoformat()
+
+
+def test_no_ranking_on_a_holiday():
+    tomorrow = (OPEN + timedelta(days=1)).isoformat()
+    stamp = {"timestamp": NOW.isoformat(), "is_open": False, "next_open": tomorrow}
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, json=stamp))
+    with pytest.raises(BrokerError, match="closed today"):
+        gather_facts(AlpacaPaper(httpx.Client(transport=transport)), ["AAA"], NOW)
 
 
 def claude_says(monkeypatch, status, body):

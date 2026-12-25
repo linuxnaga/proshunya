@@ -35,11 +35,15 @@ This repository is public. Keep keys in `.env`, which git ignores.
 With the keys in place, enter the day's list before 09:30 New York time and choose **Start** on
 the **Paper trading** page. Keep the computer and Docker running until the day's trades are closed.
 
+A sleeping computer cannot cancel or sell anything. On a Mac, keep it plugged in with the lid open
+and start the app with `caffeinate -i docker compose up --build`.
+
 - **Stop** cancels waiting buy orders and blocks new ones. Shares already bought keep their sell
   orders.
 - **Stop and sell everything** also sells open positions at the market price.
 - The profit target and maximum loss are held by Alpaca, so they still work if this app stops.
   The break-even and longest-hold exits need the app.
+- Nothing is bought on market holidays, or if the computer's clock is more than 5 seconds wrong.
 - Use a paper account only for this app. Symbols it already holds are skipped.
 
 Live results will differ from backtests. A paper order pays at most the trigger price plus the

@@ -27,6 +27,7 @@ from .rules import Rules
 FIRST_START = timedelta(minutes=15)
 LAST_START = timedelta(minutes=4)
 MAX_ATTEMPTS = 3
+WAIT_AFTER_FAILURE = timedelta(minutes=2)
 log = logging.getLogger("ranking")
 
 INSTRUCTIONS = """\
@@ -87,6 +88,8 @@ def percent(new: float, old: float) -> float:
 def gather_facts(alpaca: AlpacaPaper, symbols: Sequence[str], now: datetime) -> dict:
     """What is known about each symbol at this moment. Nothing later than `now` is asked for."""
     today = now.astimezone(NEW_YORK).date()
+    if alpaca.market_clock().next_open.astimezone(NEW_YORK).date() != today:
+        raise BrokerError("The market is closed today")
     midnight = datetime.combine(today, time(0), NEW_YORK)
     early = datetime.combine(today, time(4), NEW_YORK)
     names = ",".join(symbols)
@@ -237,7 +240,9 @@ def symbols_to_rank(db: Session, now: datetime) -> list[str]:
     ]
     if len(symbols) < 2:
         return []
-    attempts = db.scalar(select(func.count()).select_from(AiRanking).where(AiRanking.day == today))
+    attempts, last_attempt = db.execute(
+        select(func.count(), func.max(AiRanking.created_at)).where(AiRanking.day == today)
+    ).one()
     latest = db.scalar(
         select(AiRanking)
         .where(AiRanking.day == today, AiRanking.status == "ok")
@@ -245,6 +250,8 @@ def symbols_to_rank(db: Session, now: datetime) -> list[str]:
         .limit(1)
     )
     if attempts >= MAX_ATTEMPTS or (latest and sorted(latest.symbols) == sorted(symbols)):
+        return []
+    if not latest and last_attempt and now - last_attempt < WAIT_AFTER_FAILURE:
         return []
     return symbols
 

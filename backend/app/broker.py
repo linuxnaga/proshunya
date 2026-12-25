@@ -50,6 +50,13 @@ class Account:
 
 
 @dataclass(frozen=True, slots=True)
+class MarketClock:
+    now: datetime
+    is_open: bool
+    next_open: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
 class OpeningTrades:
     first: Decimal
     latest: Decimal
@@ -57,6 +64,7 @@ class OpeningTrades:
 
 class Broker(Protocol):
     def account(self) -> Account: ...
+    def market_clock(self) -> MarketClock: ...
     def held_symbols(self) -> set[str]: ...
     def opening_trades(
         self, symbols: list[str], start: datetime, end: datetime
@@ -116,6 +124,14 @@ class AlpacaPaper:
         data = self.request("GET", f"{PAPER_URL}/account").json()
         blocked = data["status"] != "ACTIVE" or data["trading_blocked"] or data["account_blocked"]
         return Account(Decimal(data["equity"]), Decimal(data["cash"]), blocked)
+
+    def market_clock(self) -> MarketClock:
+        data = self.request("GET", f"{PAPER_URL}/clock").json()
+        return MarketClock(
+            datetime.fromisoformat(data["timestamp"]),
+            data["is_open"],
+            datetime.fromisoformat(data["next_open"]),
+        )
 
     def held_symbols(self) -> set[str]:
         """Symbols with a position or an open order."""
